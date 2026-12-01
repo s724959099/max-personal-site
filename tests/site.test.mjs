@@ -57,6 +57,12 @@ test("serves Max's Chinese portfolio landing page", async t => {
   for (const project of ["媒體業 CRM", "創作者邀約工具", "LINE 客服與約課", "私人 LINE 助理"]) {
     assert.ok(page.includes(project), `Public homepage should introduce ${project}`);
   }
+  const projects = [...page.matchAll(/<article class="project">([\s\S]*?)<\/article>/g)].map(([, project]) => project);
+  assert.equal(projects.length, 6);
+  assert.ok(projects[0].includes("應收對帳") && projects[0].includes("不改來源訂單"), "The media CRM case explains the financial workflow and who owns order changes");
+  assert.ok(projects[1].includes("Gmail 接受") && projects[1].includes("不算送達"), "The outreach case distinguishes scheduled, accepted, and delivered email");
+  assert.match(projects[0], /匯款入帳或支票兌現[，、]且案件結清/);
+  assert.match(projects[1], /草稿不會寄出[\s\S]*另建排程[\s\S]*重新篩選/);
   assert.doesNotMatch(page, /Kodama|Panvela|SWD/);
   assert.doesNotMatch(page, /Proof ·/);
   assert.match(page, /<h3>TG-Type<\/h3>[\s\S]*?<ul class="project__points">[\s\S]*?畫面上的字[\s\S]*?常用詞庫/);
