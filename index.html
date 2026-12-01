@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="王博生 Max Wang — 資深後端工程師，做過保險業 CRM 遷移、媒體業訂單資料整合與應收流程。">
+  <meta name="description" content="王博生 Max Wang — 資深後端工程師，專注 CRM 遷移、跨系統資料整合與財務流程自動化。">
   <meta name="theme-color" content="#b9cbc2">
   <title>王博生 Max Wang</title>
   <style>
@@ -223,7 +223,7 @@
       </div>
       <div class="masthead__copy">
         <h1 id="about-title">王博生 Max Wang</h1>
-        <p class="masthead__tagline">資深後端工程師。帶過 18 人團隊，把保險業 CRM 從第三方服務遷到自建系統；近期把媒體訂單接進業績與應收流程。常駐高雄，可長期遠端。</p>
+        <p class="masthead__tagline">資深後端工程師。從零組建並帶領 18 人技術團隊，主導保險業 CRM 與 Workshop 由第三方服務遷至自建平台。以 Python、FastAPI 為主，負責舊系統遷移、跨系統資料整合與財務流程自動化。常駐高雄，可長期遠端。</p>
       </div>
     </header>
 
@@ -286,27 +286,69 @@
       <div class="projects-grid">
         <article class="project">
           <div class="project__number">01</div>
-          <div><div class="project__title"><h3>媒體業 CRM：舊訂單不動，接上業績與應收對帳</h3></div><p>我把既有訂單單向匯入 CRM。業務能查業績，財務能追應收，不必把訂單系統也搬進來。</p><ul class="project__points"><li>財務在 CRM 按整張訂單審核開票，不改來源訂單；審核和業績、應收認列分開</li><li>收到支票不算收到錢：要有匯款入帳或支票兌現，且案件結清，才算收款完成</li></ul></div>
+          <div>
+            <div class="project__title"><h3>媒體業 CRM：企業流程整合與 AI 獎金試算</h3></div>
+            <ul class="project__points">
+              <li>協助媒體企業在保留既有訂單系統的前提下導入 CRM，規劃歷史資料遷移與後續同步，讓兩套系統並行</li>
+              <li>將業務與財務的作業規則轉成系統流程，以合約串接業績認列、開票審核與應收追蹤</li>
+              <li>建置 AI 獎金試算，依每位業務的原始 Excel 辦法與當月業績逐筆計算，列出基數、獎金率與依據</li>
+              <li>規則有歧義的項目標記待確認，試算結果由財務覆核後核定</li>
+            </ul>
+          </div>
         </article>
         <article class="project">
           <div class="project__number">02</div>
-          <div><div class="project__title"><h3>創作者邀約工具：排程了，不代表信已寄出</h3></div><p>營運可以逐人預覽邀約信。保存草稿時，我把當下的收件人和模板一併存下，避免日後改模板時舊草稿跟著變。</p><ul class="project__points"><li>草稿不會寄出；營運要另外確認寄送日期和內容，另建排程</li><li>到期由背景程序重新篩選名單再寄出；Gmail 接受只代表郵件已交給 Gmail，不算送達</li></ul></div>
+          <div>
+            <div class="project__title"><h3>KOL 合作管理：跨渠道邀約與郵件回覆分流</h3></div>
+            <ul class="project__points">
+              <li>以 Next.js、PostgreSQL 建置 KOL 工作區，整合創作者名單、Email 邀約與 Instagram 私訊管理</li>
+              <li>依完整郵件往來判讀合作意向，符合條件的婉拒自動致謝，報價與合作協商交由營運處理</li>
+              <li>自動致謝前核對最新往來與回覆紀錄，寄送結果不明則留待人工核對</li>
+              <li>串接創作者搜尋與 Excel 名單匯入，讓營運從同一處管理邀約對象</li>
+              <li>邀約草稿保留當時的收件人與模板版本，批次寄送由營運另行確認排程</li>
+            </ul>
+          </div>
         </article>
         <article class="project">
           <div class="project__number">03</div>
-          <div><div class="project__title"><h3>LINE 客服與約課</h3></div><p>客戶委託製作的 LINE 機器人。把客服和課程預約放在同一個對話入口，客人不用換平台約課。</p></div>
+          <div><div class="project__title"><h3>LINE 客服與約課</h3></div><p>開發 LINE 機器人，將客服與課程預約集中在同一個聊天室</p></div>
         </article>
         <article class="project">
           <div class="project__number">04</div>
-          <div><div class="project__title"><h3>私人 LINE 助理：來電時選擇誰接</h3></div><p>我把 OpenAI Realtime 接進 LINE 語音通話。收到來電時可以自己接，也可以交給助理用語音對話；不是一律自動接聽。</p></div>
+          <div><div class="project__title"><h3>私人 LINE 助理</h3></div><p>為個人 LINE 帳號開發即時語音助理，串接 OpenAI Realtime，來電可自行接聽或交由助理應答</p></div>
         </article>
         <article class="project">
           <div class="project__number">05</div>
-          <div><div class="project__title"><h3>TG-Type</h3><span class="project__mark"><img src="assets/tg-type-mark.svg" width="64" height="64" alt="TG-Type 標誌" decoding="async"></span></div><p>macOS 語音輸入，把辨識出的文字送回正在打字的位置。</p><ul class="project__points"><li>從畫面上的字取出專有名詞，提供辨識提示</li><li>確認過的修正可以加入常用詞庫</li></ul></div>
+          <div>
+            <div class="project__title"><h3>TG-Type：macOS 情境語音輸入</h3><span class="project__mark"><img src="assets/tg-type-mark.svg" width="64" height="64" alt="TG-Type 標誌" decoding="async"></span></div>
+            <ul class="project__points">
+              <li>以 Python 串接 Soniox 語音辨識與 macOS，將轉錄送回正在輸入的位置</li>
+              <li>擷取近期畫面的專有名詞作為辨識提示，經確認的修正納入常用詞庫</li>
+              <li>將語音辨識與文字整理拆開，整理逾時仍可輸出原始轉錄</li>
+            </ul>
+          </div>
         </article>
         <article class="project">
           <div class="project__number">06</div>
-          <div><div class="project__title"><h3>max-type</h3><span class="project__mark"><img src="assets/max-type-mark.png" width="256" height="256" alt="max-type 標誌" decoding="async"></span></div><p>Mac 上的注音輸入法。我想留下超注音的簡拼和按鍵音效，但受不了中英混打要一直按 Shift 宣告自己現在要打哪一種語言——所以中英文不用切換這件事，就是整支東西存在的理由。</p><ul class="project__points"><li>沒有中英模式，也沒有切換鍵：每次按鍵它同時當成英文和注音各評一次分，像英文單字的就出英文，拼得出注音的就給候選字</li><li>像手機打字一樣，只打聲母就出詞，打「ㄋㄏ」給你「你好」；聲調想打就打，當成篩選用，不打也能出</li><li>你上屏過的句子會被切成常用詞塊自己進詞庫，越用越準，不必停下來手動造詞</li><li>候選字視窗、翻頁選字和按鍵音效照著用慣的手感做，跟隨系統深淺色；詞庫和學習紀錄全留在本機，不連網</li></ul></div>
+          <div>
+            <div class="project__title"><h3>max-type：整合鍵盤與語音的 macOS 個人化輸入法</h3><span class="project__mark"><img src="assets/max-type-mark.png" width="256" height="256" alt="max-type 標誌" decoding="async"></span></div>
+            <ul class="project__points">
+              <li>自行訓練輸入法候選排序模型，支援聲母簡拼（如「ㄋㄏ → 你好」）、免切換中英混打與長句整句選字，選錯時可只重選局部詞塊</li>
+              <li>將語音聽寫與分段潤稿整合進輸入法，讓使用者直接在目前的輸入位置送出文字</li>
+              <li>建立個人化訓練資料集，納入自己的打字紀錄、聽寫逐字稿與日常對話文字，另留未參與訓練的真實輸入驗證模型</li>
+            </ul>
+          </div>
+        </article>
+        <article class="project">
+          <div class="project__number">07</div>
+          <div>
+            <div class="project__title"><h3>Subtext：Chrome 雙語翻譯與朗讀</h3></div>
+            <ul class="project__points">
+              <li>以 TypeScript 開發 Chrome 擴充套件，支援網頁雙語對照、YouTube 雙語字幕、劃詞查字與朗讀</li>
+              <li>用 Shadow DOM 隔離翻譯介面，避免原頁樣式干擾</li>
+              <li>將翻譯後端與介面分離，可依隱私與速度需求切換本機 Ollama 或雲端模型</li>
+            </ul>
+          </div>
         </article>
       </div>
     </section>

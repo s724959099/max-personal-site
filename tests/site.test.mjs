@@ -53,24 +53,27 @@ test("serves Max's Chinese portfolio landing page", async t => {
   assert.doesNotMatch(page, /為什麼拆開/);
   assert.doesNotMatch(page, /Principal Engineer \/ Tech Lead/);
   assert.match(page, /<h1 id="about-title">王博生 Max Wang<\/h1>/);
-  assert.match(page, /資深後端工程師/);
-  for (const project of ["媒體業 CRM", "創作者邀約工具", "LINE 客服與約課", "私人 LINE 助理"]) {
-    assert.ok(page.includes(project), `Public homepage should introduce ${project}`);
-  }
-  const projects = [...page.matchAll(/<article class="project">([\s\S]*?)<\/article>/g)].map(([, project]) => project);
-  assert.equal(projects.length, 6);
-  assert.ok(projects[0].includes("應收對帳") && projects[0].includes("不改來源訂單"), "The media CRM case explains the financial workflow and who owns order changes");
-  assert.ok(projects[1].includes("Gmail 接受") && projects[1].includes("不算送達"), "The outreach case distinguishes scheduled, accepted, and delivered email");
-  assert.match(projects[0], /匯款入帳或支票兌現[，、]且案件結清/);
-  assert.match(projects[1], /草稿不會寄出[\s\S]*另建排程[\s\S]*重新篩選/);
+  const [, introduction] = page.match(/<p class="masthead__tagline">([^<]+)<\/p>/) ?? [];
+  assert.match(introduction, /資深後端工程師.*18 人技術團隊.*CRM 與 Workshop.*Python、FastAPI.*財務流程自動化/);
+  assert.match(introduction, /常駐高雄，可長期遠端/);
+
+  const projects = new Map([...page.matchAll(/<article class="project">[\s\S]*?<h3>([^<]+)<\/h3>([\s\S]*?)<\/article>/g)]
+    .map(([, title, copy]) => [title, copy]));
+  assert.equal(projects.size, 7, "The homepage should show the seven approved portfolio projects");
+  assert.match(projects.get("媒體業 CRM：企業流程整合與 AI 獎金試算"), /既有訂單系統.*兩套系統並行[\s\S]*應收追蹤[\s\S]*Excel 辦法[\s\S]*財務覆核後核定/);
+  assert.match(projects.get("KOL 合作管理：跨渠道邀約與郵件回覆分流"), /Email 邀約與 Instagram 私訊管理[\s\S]*婉拒自動致謝[\s\S]*合作協商交由營運[\s\S]*確認排程/);
+  assert.match(projects.get("LINE 客服與約課"), /客服與課程預約集中在同一個聊天室/);
+  assert.match(projects.get("私人 LINE 助理"), /來電可自行接聽或交由助理應答/);
+  assert.match(projects.get("TG-Type：macOS 情境語音輸入"), /專有名詞[\s\S]*常用詞庫[\s\S]*逾時仍可輸出原始轉錄/);
+  assert.match(projects.get("max-type：整合鍵盤與語音的 macOS 個人化輸入法"), /自行訓練[\s\S]*ㄋㄏ → 你好[\s\S]*長句整句選字[\s\S]*語音聽寫[\s\S]*未參與訓練的真實輸入/);
+  assert.match(projects.get("Subtext：Chrome 雙語翻譯與朗讀"), /網頁雙語對照[\s\S]*YouTube 雙語字幕[\s\S]*本機 Ollama 或雲端模型/);
+  assert.doesNotMatch(page, /按鍵音效|62\.35%/);
   assert.doesNotMatch(page, /Kodama|Panvela|SWD/);
   assert.doesNotMatch(page, /Proof ·/);
-  assert.match(page, /<h3>TG-Type<\/h3>[\s\S]*?<ul class="project__points">[\s\S]*?畫面上的字[\s\S]*?常用詞庫/);
-  assert.match(page, /<div class="project__title"><h3>TG-Type<\/h3><span class="project__mark"><img src="assets\/tg-type-mark\.svg"[^>]*alt="TG-Type 標誌"/);
+  assert.match(projects.get("TG-Type：macOS 情境語音輸入"), /<img src="assets\/tg-type-mark\.svg"[^>]*alt="TG-Type 標誌"/);
   assert.doesNotMatch(page, /Quartz HID/);
   assert.doesNotMatch(page, /BM25|身份代理/);
-  assert.match(page, /<h3>max-type<\/h3><span class="project__mark"><img src="assets\/max-type-mark\.png"[^>]*alt="max-type 標誌"/);
-  assert.match(page, /中英文不用切換[\s\S]*?只打聲母[\s\S]*?越用越準/);
+  assert.match(projects.get("max-type：整合鍵盤與語音的 macOS 個人化輸入法"), /<img src="assets\/max-type-mark\.png"[^>]*alt="max-type 標誌"/);
   assert.doesNotMatch(page, /InputMethodKit|假設|音節約束/);
 
   const maxTypeMark = await fetch(`http://127.0.0.1:${port}/assets/max-type-mark.png`);
