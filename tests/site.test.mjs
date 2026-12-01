@@ -47,26 +47,22 @@ test("serves Max's Chinese portfolio landing page", async t => {
   assert.match(page, /https:\/\/www\.instagram\.com\/583_maxwang\//);
   assert.match(page, /TransglobalUS/);
   assert.match(page, /<h2 id="experience-title">Experience<\/h2>/);
-  assert.match(page, /<h2 id="projects-title">Side projects<\/h2>/);
+  assert.match(page, /<h2 id="projects-title">專案與作品<\/h2>/);
   assert.doesNotMatch(page, /latest first|authored systems|six groups/);
   assert.doesNotMatch(page, /輔英科技大學/);
   assert.doesNotMatch(page, /為什麼拆開/);
   assert.doesNotMatch(page, /Principal Engineer \/ Tech Lead/);
   assert.match(page, /<h1 id="about-title">王博生 Max Wang<\/h1>/);
+  assert.match(page, /資深後端工程師/);
+  for (const project of ["媒體業 CRM", "創作者邀約工具", "LINE 客服與約課", "私人 LINE 助理"]) {
+    assert.ok(page.includes(project), `Public homepage should introduce ${project}`);
+  }
+  assert.doesNotMatch(page, /Kodama|Panvela|SWD/);
   assert.doesNotMatch(page, /Proof ·/);
   assert.match(page, /<h3>TG-Type<\/h3>[\s\S]*?<ul class="project__points">[\s\S]*?畫面上的字[\s\S]*?常用詞庫/);
   assert.match(page, /<div class="project__title"><h3>TG-Type<\/h3><span class="project__mark"><img src="assets\/tg-type-mark\.svg"[^>]*alt="TG-Type 標誌"/);
   assert.doesNotMatch(page, /Quartz HID/);
-  assert.match(page, /<h3>OMP<\/h3>[\s\S]*?harness[\s\S]*?我的分身[\s\S]*?靠關卡/);
-  assert.doesNotMatch(page, /omp-home|cmux-console|omp-memory|D1–D8|每 4 秒|59 個|一千多次/);
-  assert.match(page, /<h3>Kodama<\/h3>[\s\S]*?Discord[\s\S]*?同一份記憶[\s\S]*?我自己定的/);
   assert.doesNotMatch(page, /BM25|身份代理/);
-  assert.match(page, /<h3>AI 123<\/h3><span class="project__mark"><img src="assets\/ai-123-mark\.svg"[^>]*alt="AI 123 標誌"/);
-  assert.match(page, /個人 Jarvis[\s\S]*?切換 App[\s\S]*?螢幕上的內容/);
-  assert.doesNotMatch(page, /眼動追蹤|24kHz/);
-  assert.match(page, /<h3>AI Health<\/h3><span class="project__mark"><img src="assets\/ai-health-mark\.svg"[^>]*alt="AI Health 標誌"/);
-  assert.match(page, /個人健身教練[\s\S]*?衛福部的食品營養成分資料庫[\s\S]*?基礎代謝[\s\S]*?找附近有什麼能吃/);
-  assert.doesNotMatch(page, /條碼|智慧戒指|抽血報告/);
   assert.match(page, /<h3>max-type<\/h3><span class="project__mark"><img src="assets\/max-type-mark\.png"[^>]*alt="max-type 標誌"/);
   assert.match(page, /中英文不用切換[\s\S]*?只打聲母[\s\S]*?越用越準/);
   assert.doesNotMatch(page, /InputMethodKit|假設|音節約束/);
