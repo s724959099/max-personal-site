@@ -276,6 +276,10 @@
           <div class="experience-entry__title"><h3>鑫翼資訊</h3><h4>backend engineer</h4></div>
           <p>接案公司後端開發；Flask、MySQL、PostgreSQL。</p>
         </li>
+        <li class="experience-entry">
+          <time datetime="2008">2008—2012</time>
+          <div class="experience-entry__title"><h3>輔英科技大學</h3><h4>資訊工程系</h4></div>
+        </li>
       </ol>
     </section>
 
@@ -320,27 +324,53 @@
         <article class="project">
           <div class="project__number">05</div>
           <div>
-            <div class="project__title"><h3>TG-Type：macOS 情境語音輸入</h3><span class="project__mark"><img src="assets/tg-type-mark.svg" width="64" height="64" alt="TG-Type 標誌" decoding="async"></span></div>
+            <div class="project__title"><h3>Taken：終端機、Git、資料庫與文件在同一個視窗</h3></div>
+            <p>每天的開發都在這個 macOS App 裡。終端機由獨立的常駐程式持有，App 重開，shell 不會斷；文件用 Markdown 寫，約十行文字畫出一張架構圖。</p>
             <ul class="project__points">
-              <li>以 Python 串接 Soniox 語音辨識與 macOS，將轉錄送回正在輸入的位置</li>
-              <li>擷取近期畫面的專有名詞作為辨識提示，經確認的修正納入常用詞庫</li>
-              <li>將語音辨識與文字整理拆開，整理逾時仍可輸出原始轉錄</li>
+              <li>11 週 712 次提交，約 17.8 萬行 TypeScript 與 Rust</li>
+              <li>唯讀連線五種資料庫；1.9 KB 原稿畫出 5 張圖</li>
+              <li>64 篇決策紀錄，刪功能前先封存</li>
             </ul>
           </div>
         </article>
         <article class="project">
           <div class="project__number">06</div>
           <div>
-            <div class="project__title"><h3>max-type：整合鍵盤與語音的 macOS 個人化輸入法</h3><span class="project__mark"><img src="assets/max-type-mark.png" width="256" height="256" alt="max-type 標誌" decoding="async"></span></div>
+            <div class="project__title"><h3>max-type 與 tg-type：本機語音輸入與免切換的中英輸入法</h3><span class="project__mark"><img src="assets/max-type-mark.png" width="256" height="256" alt="max-type 標誌" decoding="async"></span></div>
+            <p>按快捷鍵說話，整理好的文字直接出現在正在用的 App；打字不用切中英。量到 12 天 4,742 次聽寫後，改成自己微調的本機模型，聲音不出這台 Mac。</p>
             <ul class="project__points">
-              <li>自行訓練輸入法候選排序模型，支援聲母簡拼（如「ㄋㄏ → 你好」）、免切換中英混打與長句整句選字，選錯時可只重選局部詞塊</li>
-              <li>將語音聽寫與分段潤稿整合進輸入法，讓使用者直接在目前的輸入位置送出文字</li>
-              <li>建立個人化訓練資料集，納入自己的打字紀錄、聽寫逐字稿與日常對話文字，另留未參與訓練的真實輸入驗證模型</li>
+              <li>語音錯誤率由 7.62% 降到 5.79%，兩輪微調共新台幣 348.62 元</li>
+              <li>選字首選率由 62.9% 升到 74.0%，帶入個人詞表後專名召回高約 6 個百分點</li>
+              <li>Python 改寫成 Rust，4 萬筆輸出逐筆比對</li>
             </ul>
           </div>
         </article>
         <article class="project">
           <div class="project__number">07</div>
+          <div>
+            <div class="project__title"><h3>Kodama：替 AI 助理保存有出處的記憶</h3></div>
+            <p>AI 助理透過 11 個 MCP 工具存取它：把決策、偏好與教訓存進去，需要時取回帶出處的原文。現在有 140,172 筆記憶，全部可用語意搜尋。</p>
+            <ul class="project__points">
+              <li>同一題庫 21 題，Recall@5 由 19.0% 升到 47.6%，查詢中位數由 35.9 秒降到 3.3 秒</li>
+              <li>記憶體尖峰由 9.4 GB 降到 2.8 GB</li>
+              <li>七個服務砍成一個入口，刪 22 萬行</li>
+            </ul>
+          </div>
+        </article>
+        <article class="project">
+          <div class="project__number">08</div>
+          <div>
+            <div class="project__title"><h3>OMP Home：讓 AI 寫程式照規矩交付</h3></div>
+            <p>AI 接到需求後先在隔離的工作區改程式、先寫會失敗的測試；回報做完之前，檢查程式會核對它有沒有真的驗證過，沒有證據就退回。</p>
+            <ul class="project__points">
+              <li>14 週 873 次提交、523 個合併請求</li>
+              <li>10 個 Rust 套件約 6.5 萬行，Rust 測試 1,638 個</li>
+              <li>81 類踩過的錯，50 類已有機器檢查</li>
+            </ul>
+          </div>
+        </article>
+        <article class="project">
+          <div class="project__number">09</div>
           <div>
             <div class="project__title"><h3>Subtext：Chrome 雙語翻譯與朗讀</h3></div>
             <ul class="project__points">
@@ -370,6 +400,7 @@
     <footer class="footer">
       <span>© Max Wang · 王博生</span>
       <nav aria-label="外部個人連結">
+        <a href="resume/max-wang-resume.pdf">履歷 PDF ↓</a>
         <a href="https://www.cake.me/resumes/s724959099">CakeResume ↗</a>
         <a href="https://github.com/s724959099">GitHub ↗</a>
         <a href="https://www.instagram.com/583_maxwang/">Instagram ↗</a>
