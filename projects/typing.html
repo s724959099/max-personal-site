@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>max-type 與 tg-type：本機語音輸入與免切換的中英輸入法｜王博生 Max Wang</title>
+<meta name="description" content="起點是擔心商用語音輸入把資料送出去，終點是一套全本機、會學自己寫法的輸入法。三個階段每次換，都是因為前提變了，不是因為想換工具。">
+<style>
+  :root {
+    --canvas: #b9cbc2; --white-ink: #fbfaf3; --ink: #13212d; --ink-soft: #29404a; --muted: #3f5c58;
+    --line: #78948b; --accent-dark: #176957; --mark: #cfe8df; --code: #eef2ea;
+    --xs: 4px; --sm: 8px; --md: 12px; --lg: 16px; --xl: 24px; --2xl: 32px; --3xl: 48px;
+    --radius-sm: 4px; --toc: 200px; --narrow: 560px; --measure: 44em;
+    --display: "Iowan Old Style", "Baskerville", "Noto Serif TC", Georgia, serif;
+    --body: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", "Noto Sans TC", sans-serif;
+    --mono: ui-monospace, "SF Mono", Menlo, monospace;
+    --hair: .5px solid color-mix(in srgb, var(--line) 72%, transparent);
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: var(--xl); }
+  body { margin: 0; background: var(--canvas); color: var(--ink); font-family: var(--body); line-height: 1.6; }
+  h1, h2, h3, p, ul, ol, figure, dl, dd, pre { margin: 0; }
+  h1, h2, h3 { font-weight: 400; text-wrap: balance; }
+  ul, ol { padding: 0; list-style: none; }
+  a { color: inherit; }
+  a:focus-visible { outline: 2px solid var(--accent-dark); outline-offset: 2px; }
+  .page { width: min(calc(100% - var(--2xl)), 1440px); margin: 0 auto; padding: 0 var(--xl) var(--3xl); background: var(--white-ink); }
+  .crumb { display: flex; justify-content: space-between; padding: var(--xl) 0 var(--lg); border-bottom: 1px solid var(--ink); color: var(--muted); font-size: 12px; }
+  .crumb a, .source a { text-decoration: none; border-bottom: .5px solid var(--accent-dark); }
+  .hero { display: grid; grid-template-columns: 78px minmax(0, 1fr); gap: var(--lg); padding: var(--2xl) 0; border-bottom: var(--hair); }
+  .hero__number { color: var(--accent-dark); font: 400 46px / .9 var(--display); letter-spacing: -.04em; }
+  .hero h1 { font: 400 clamp(30px, 4vw, 48px) / 1.05 var(--display); letter-spacing: -.04em; }
+  .hero__meta { margin-top: var(--sm); color: var(--muted); font-size: 12px; }
+  .hero__lede { max-width: 40em; margin-top: var(--lg); font: 400 19px / 1.55 var(--display); }
+  .facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--lg); margin-top: var(--xl); }
+  .facts dt { color: var(--muted); font-size: 12px; }
+  .facts dd { font: 400 26px / 1.1 var(--display); font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+  .facts small { display: block; margin-top: var(--xs); color: var(--ink-soft); font: 400 12px / 1.4 var(--body); letter-spacing: 0; }
+  .layout { display: grid; grid-template-columns: var(--toc) minmax(0, 1fr); gap: var(--3xl); }
+  .toc { position: sticky; top: var(--xl); align-self: start; padding-top: var(--3xl); font-size: 13px; }
+  .toc li { padding: var(--sm) 0; border-bottom: var(--hair); }
+  .toc a { display: flex; justify-content: space-between; gap: var(--sm); color: var(--ink-soft); text-decoration: none; }
+  .toc a span { color: var(--muted); font-variant-numeric: tabular-nums; }
+  .toc a:hover { color: var(--accent-dark); }
+  section { padding-top: var(--3xl); }
+  section > h2 { padding-bottom: var(--md); border-bottom: .5px solid var(--ink); font: 400 30px / 1.1 var(--display); letter-spacing: -.035em; }
+  section > p { max-width: var(--measure); margin-top: var(--lg); color: var(--ink-soft); font-size: 15px; }
+  mark { background: var(--mark); color: inherit; }
+  code { padding: 0 var(--xs); border-radius: var(--radius-sm); background: var(--code); font: 13px var(--mono); }
+  pre { margin-top: var(--lg); padding: var(--lg); overflow-x: auto; border: var(--hair); border-radius: var(--radius-sm); background: var(--code); font: 13px / 1.6 var(--mono); }
+  figure { margin-top: var(--xl); }
+  figure.narrow { max-width: var(--narrow); }
+  figure a { display: block; }
+  figure img { display: block; width: 100%; height: auto; border: var(--hair); border-radius: var(--radius-sm); }
+  figcaption { margin-top: var(--sm); color: var(--muted); font-size: 12px; }
+  .pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--xl); align-items: start; }
+  .points { margin-top: var(--md); }
+  .points li { position: relative; max-width: var(--measure); padding: var(--xs) 0 var(--xs) var(--lg); color: var(--ink-soft); font-size: 14px; }
+  .points li::before { position: absolute; left: 0; color: var(--accent-dark); content: "—"; }
+  .ledger { counter-reset: row; }
+  .ledger li { display: grid; grid-template-columns: 40px minmax(180px, .7fr) minmax(0, 1.3fr); gap: var(--lg); align-items: baseline; padding: var(--lg) 0; border-bottom: var(--hair); }
+  .ledger li::before { counter-increment: row; content: counter(row, decimal-leading-zero); color: var(--accent-dark); font: 400 18px / 1 var(--display); }
+  .ledger h3 { font: 400 19px / 1.25 var(--display); }
+  .ledger p { color: var(--ink-soft); font-size: 14px; }
+  .ledger time { display: block; margin-top: var(--xs); color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+  .table { margin-top: var(--lg); overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+  th, td { padding: var(--md) var(--lg) var(--md) 0; border-bottom: var(--hair); text-align: left; vertical-align: baseline; }
+  th { color: var(--accent-dark); font-size: 12px; font-weight: 500; }
+  .source { display: flex; justify-content: space-between; gap: var(--xl); margin-top: var(--3xl); padding-top: var(--xl); border-top: .5px solid var(--ink); color: var(--muted); font-size: 12px; }
+  .source nav { display: flex; flex-wrap: wrap; gap: var(--lg); }
+  @media (max-width: 900px) {
+    .page { padding: 0 var(--lg) var(--2xl); }
+    .layout { grid-template-columns: minmax(0, 1fr); }
+    .toc { position: static; padding-top: var(--xl); }
+    .toc ol { display: flex; flex-wrap: wrap; gap: var(--xs) var(--lg); }
+    .toc li { border-bottom: 0; }
+    .toc a span { display: none; }
+    .hero { grid-template-columns: 52px minmax(0, 1fr); }
+    .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .pair { grid-template-columns: minmax(0, 1fr); }
+    .ledger li { grid-template-columns: 32px minmax(0, 1fr); }
+    .ledger li > p { grid-column: 2; }
+    .source { flex-direction: column; }
+  }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+</style>
+</head>
+<body>
+<main class="page">
+<nav class="crumb" aria-label="位置"><a href="../">← 王博生 Max Wang</a><span>專案 06 ／ 09</span></nav>
+<header class="hero">
+<span class="hero__number">06</span>
+<div>
+<h1>max-type 與 tg-type：本機語音輸入與免切換的中英輸入法</h1>
+<p class="hero__meta">2026.02 起｜macOS 輸入法｜Python、Rust、Swift、本機模型</p>
+<p class="hero__lede">起點是擔心商用語音輸入把資料送出去，終點是一套全本機、會學自己寫法的輸入法。三個階段每次換，<mark>都是因為前提變了</mark>，不是因為想換工具。</p>
+<dl class="facts">
+<div><dt>語音錯誤率</dt><dd>7.62% → 5.79% <small>自己的錄音只考試，不訓練</small></dd></div>
+<div><dt>微調成本</dt><dd>NT$348.62 <small>兩輪，租台灣 GPU 雲</small></dd></div>
+<div><dt>選字首選率</dt><dd>62.9% → 74.0% <small>700 題個人題庫</small></dd></div>
+<div><dt>改寫驗證</dt><dd>40,375 <small>筆，Python 與 Rust 輸出逐筆比對</small></dd></div>
+</dl>
+</div>
+</header>
+<div class="layout">
+<nav class="toc" aria-label="章節">
+<ol>
+<li><a href="#arch">架構<span>01</span></a></li>
+<li><a href="#why">為什麼這樣做<span>02</span></a></li>
+<li><a href="#flow">語音與按鍵各怎麼走<span>03</span></a></li>
+<li><a href="#measure">量測<span>04</span></a></li>
+<li><a href="#learned">學到的<span>05</span></a></li>
+<li><a href="#screens">畫面<span>06</span></a></li>
+<li><a href="#limits">沒做到的<span>07</span></a></li>
+</ol>
+</nav>
+<div>
+<section id="arch">
+<h2>架構：按鍵、語音與資料各去哪裡</h2>
+<p>打字模型不出本機。聽寫把辨識和潤稿分開：預設用本機辨識，雲端辨識是使用者另選的路徑，潤稿一律在本機。<mark>辨識沒完成就不上屏</mark>。</p>
+<figure><a href="img/typing-arch.jpg"><img src="img/typing-arch.jpg" alt="max-type 架構圖：macOS 宿主、這台 Mac 上的打字引擎、打字紀錄、聽寫與潤稿，以及選用的雲端辨識服務"></a><figcaption>主要執行路徑；圖上省略詞庫建置與選用的本機打字服務。</figcaption></figure>
+<figure><a href="img/typing-stages.jpg"><img src="img/typing-stages.jpg" alt="三個階段的起因：隱私疑慮、開源 Whisper、雲端串流辨識、自己的輸入法、本機模型"></a><figcaption>從隱私疑慮到本機模型，中間換了三次做法。</figcaption></figure>
+</section>
+<section id="why">
+<h2>為什麼這樣做</h2>
+<ol class="ledger">
+<li><div><h3>自己做，不用商用語音輸入</h3><time>2026-02</time></div><p>公司擔心商用語音輸入把資料送出去。自己做，資料流才由自己控制，不交給黑盒。第一版用開源 Whisper，一天完成。</p></li>
+<li><div><h3>不設中英模式</h3><time>2026-09</time></div><p>原本的輸入法中英混打要一直按 Shift 宣告語言，常在句子中間按錯，整句變亂碼。max-type 讓同一串按鍵同時走英文與注音簡拼兩條假設，由模型一起排，最後由使用者確認。</p></li>
+<li><div><h3>餵詞有沒有用，先做配對實驗</h3><time>2026-09-08</time></div><p>把自己的專名詞表送給辨識器之前，規則先寫死：同一段錄音跑兩次，一次送詞、一次不送。兩批合計 19 比 1（p=4.0e-5），專名召回高約 6 個百分點，才保留這個功能。</p></li>
+<li><div><h3>預設改用本機辨識</h3><time>2026-10-13</time></div><p>12 天就有 4,742 次聽寫，每次都要連雲端、按連線時間計費。抽 900 段中英夾雜語音逐段比，雲端錯誤率 14.2%、本機 14.6%（p=0.71），差異不顯著，所以把預設換成本機。</p></li>
+<li><div><h3>自己的錄音只拿來考試，不拿來訓練</h3></div><p>拿考題去訓練，分數就不可信。微調的訓練資料改用公開技術頻道、上傳者自己附的字幕；自己的錄音只當量尺。</p></li>
+<li><div><h3>出貨門檻在動工前寫定</h3></div><p>打字模型的考題依時間切出最新的一成，不進訓練。全部門檻通過才換上新模型；加深模型試了三輪，沒進步而且更慢，就不出貨。</p></li>
+<li><div><h3>不用向量資料庫</h3></div><p>口述與打字紀錄不能送雲端。要比對的是按鍵與誤聽，不需要語意搜尋；本機檢索零費用，結果可以重現。</p></li>
+</ol>
+</section>
+<section id="flow">
+<h2>語音與按鍵各怎麼走</h2>
+<p>每一鍵同時當英文與注音讀。模型排序時不只看按鍵，也看前文和<mark>自己以前用類似按鍵選過的字</mark>：先在本機檢索，最多取 4 筆舊選字交給模型判斷。</p>
+<figure><a href="img/typing-voice-flow.jpg"><img src="img/typing-voice-flow.jpg" alt="tg-type 的聽寫資料流：桌面控制器把音訊與詞表送辨識，逐字稿加提示詞送本機模型整理，結果交給輸入框或剪貼簿"></a><figcaption>階段二的聽寫，數字是處理順序；音訊只送所選的辨識服務。</figcaption></figure>
+<figure><a href="img/typing-vocab.jpg"><img src="img/typing-vocab.jpg" alt="詞彙記憶迴圈：從每次錄音紀錄與人工複審挖出專有名詞，累積證據後送給辨識器與潤稿模型"></a><figcaption>讓辨識器認得自己的專有名詞：挖詞不用雲端模型，手寫的詞不參加留出。</figcaption></figure>
+<figure><a href="img/typing-keys.jpg"><img src="img/typing-keys.jpg" alt="按鍵流程：同一串鍵同時當英文與注音簡拼讀，由模型一起排序，使用者按 Enter 確認"></a><figcaption>每一鍵同時走英文與注音兩條假設，由模型一起排。</figcaption></figure>
+<figure class="narrow"><a href="img/typing-model.jpg"><img src="img/typing-model.jpg" alt="打字模型的資料流：打字紀錄經檢索取出舊選字，和按鍵、前文一起進約 546 萬參數的 Transformer，排出候選列"></a><figcaption>按鍵、前文與舊選字放進同一個模型。</figcaption></figure>
+<figure><a href="img/typing-parity.jpg"><img src="img/typing-parity.jpg" alt="移植驗證流程：記下 Python 每次輸入輸出，逐函式移植到 Rust，用同一組輸入重播比對"></a><figcaption>把語音搬進輸入法：以舊程式當標準答案，逐筆比對新程式。</figcaption></figure>
+<figure><a href="img/typing-training.jpg"><img src="img/typing-training.jpg" alt="訓練流程：考題依時間切出最新一成，訓練語料送雲端 GPU，每輪模型回到本機過出貨門檻才換上"></a><figcaption>訓練在雲端，評估與出貨在本機；考題不進訓練。</figcaption></figure>
+</section>
+<section id="measure">
+<h2>量測</h2>
+<p>語音微調用自己的錄音考：</p>
+<div class="table"><table>
+<thead><tr><th>輪次</th><th>新增訓練資料</th><th>自己錄音的錯誤率</th><th>訓練花費</th></tr></thead>
+<tbody>
+<tr><td>原模型</td><td>—</td><td>7.62%</td><td>—</td></tr>
+<tr><td>第一輪</td><td>字幕影片 180.6 小時</td><td>6.31%</td><td>NT$137.55</td></tr>
+<tr><td>第二輪</td><td>資料增強加 163.3 小時</td><td>5.79%</td><td>NT$211.07</td></tr>
+</tbody>
+</table></div>
+<p>打字模型換成學過自己寫法的版本：</p>
+<div class="table"><table>
+<thead><tr><th>量尺</th><th>原模型首選</th><th>新模型首選</th><th>贏／輸（題）</th></tr></thead>
+<tbody>
+<tr><td>494 句自己的真實句子</td><td>63.2%</td><td>67.0%</td><td>41／22</td></tr>
+<tr><td>700 題個人量尺</td><td>62.9%</td><td>74.0%</td><td>91／13</td></tr>
+<tr><td>610 題公開考題</td><td>56.2%</td><td>58.9%</td><td>34／18</td></tr>
+</tbody>
+</table></div>
+<p>個人量尺上，每個字要按的鍵數由 18.11 降到 12.02。</p>
+</section>
+<section id="learned">
+<h2>學到的</h2>
+<ol class="ledger">
+<li><div><h3>前提變了才換階段</h3></div><p>公司電腦不能外送資料，所以用開源模型；改在個人電腦用，才換雲端串流；想把打字也做好，才做輸入法；用量大到雲端計費有感、電腦也跑得動，才回到本機。</p></li>
+<li><div><h3>以實際用途為準</h3></div><p>第二輪微調在公開影片考題上沒過門檻，但在自己的錄音上顯著進步（72 句變好、44 句變差）。模型是給自己用的，所以照樣出貨。</p></li>
+<li><div><h3>改寫時拿舊程式當標準答案</h3></div><p>聽寫從 Python 改寫成 Rust 與 Swift，驗收只有一條：輸出必須和舊程式一樣。記下 232 個函式、40,375 筆輸入輸出，398 個重播測試通過才算搬完。</p></li>
+<li><div><h3>每一次選字都留下紀錄</h3></div><p>一個字排錯時，要查得出它是沒產生、沒送評，還是評過但排名較後。所以做了決策台，看模型當時收到什麼、排第幾。</p></li>
+</ol>
+</section>
+<section id="screens">
+<h2>畫面</h2>
+<p>畫面由正式元件產生，輸入是合成資料，不含真人口述或打字。</p>
+<div class="pair">
+<figure><a href="img/typing-candidates-zh.jpg"><img src="img/typing-candidates-zh.jpg" alt="候選列：輸入注音簡拼，首選是中文詞，英文排第二"></a><figcaption>打注音簡拼：中文排第一。</figcaption></figure>
+<figure><a href="img/typing-candidates-en.jpg"><img src="img/typing-candidates-en.jpg" alt="候選列：輸入 hello，英文直接排第一"></a><figcaption>打 hello：不切換，英文排第一。</figcaption></figure>
+</div>
+<div class="pair">
+<figure><a href="img/typing-dictation.jpg"><img src="img/typing-dictation.jpg" alt="聽寫面板：波形、本機標示與即時字幕"></a><figcaption>聽寫面板標出這段聲音送到哪裡。</figcaption></figure>
+<figure><a href="img/typing-smart-format.jpg"><img src="img/typing-smart-format.jpg" alt="順稿面板：原稿與順稿後並排，下方有保留原文與套用按鈕"></a><figcaption>順稿先預覽，按下才替換。</figcaption></figure>
+</div>
+<figure><a href="img/typing-decision-console.jpg"><img src="img/typing-decision-console.jpg" alt="決策台：一次選字經過本機排序、模型解碼、第二意見與上屏四個關卡"></a><figcaption>決策台：看模型當時收到什麼、排第幾；圖上是 3 筆合成紀錄。</figcaption></figure>
+</section>
+<section id="limits">
+<h2>沒做到的</h2>
+<ul class="points">
+<li>第一階段的 Whisper 跑在雲端代管推論，聲音仍會離開電腦</li>
+<li>第三輪微調（合成自己聲音的句子）未達門檻，沒有出貨</li>
+<li>加深打字模型三輪沒進步，沒有出貨</li>
+<li>語音助手 2026-09-12 移除，原因當時沒記下來</li>
+<li>潤稿能去贅詞與分段，但不保證語意或數字都不變</li>
+<li>「取回舊選字讓排名變好」還沒做有無記憶的對照</li>
+</ul>
+</section>
+<footer class="source">
+<span>這頁整理自專案原稿，數字的量測條件寫在原稿。</span>
+<nav aria-label="延伸閱讀"><a href="https://github.com/s724959099/max-personal-site/blob/main/projects/sources/tg-type-portfolio.md">讀專案原稿 ↗</a>
+<a href="../resume/max-wang-resume.pdf">履歷 PDF ↓</a></nav>
+</footer>
+</div>
+</div>
+</main>
+</body>
+</html>

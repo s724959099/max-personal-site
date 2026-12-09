@@ -1,16 +1,20 @@
-// Converts resume/max-wang-resume.md to a white-paper PDF with wkhtmltopdf.
+// Converts resume/max-wang-resume.md plus the four project documents to a white-paper PDF with wkhtmltopdf.
 // Usage: node scripts/resume-pdf.mjs [input.md] [output.pdf]
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { join, resolve } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import { PROJECT_SLUGS, readProject, renderFacts, renderInline, renderSections } from "./project-doc.mjs";
+
+const SITE = "https://s724959099.github.io/max-personal-site/";
 
 // wkhtmltopdf's WebKit has no CSS custom properties, so the tokens live here.
-const color = { ink: "#222", muted: "#555", rule: "#999", accent: "#0a6b5e", mark: "#d9efe9" };
-const space = { xs: "4px", md: "12px", lg: "16px", xl: "24px" };
-const type = { title: "22pt", section: "14pt", entry: "11.5pt", body: "11pt" };
+const color = { ink: "#222", muted: "#555", rule: "#999", hair: "#ddd", accent: "#0a6b5e", mark: "#d9efe9", code: "#f3f3ef" };
+const space = { xs: "4px", sm: "8px", md: "12px", lg: "16px", xl: "24px" };
+const type = { title: "22pt", chapter: "18pt", section: "14pt", entry: "11.5pt", body: "11pt", table: "10pt", small: "9pt" };
+const mono = 'Menlo, "PingFang TC", monospace';
 
 const css = `
 body { font-family: "PingFang TC", "Heiti TC", sans-serif; font-size: ${type.body}; line-height: 1.6; color: ${color.ink}; margin: 0; }
@@ -24,6 +28,29 @@ mark { background: ${color.mark}; }
 a { color: ${color.accent}; }
 .sub { color: ${color.muted}; margin: ${space.xs} 0 ${space.md}; }
 .keep { page-break-inside: avoid; }
+
+.chapter { page-break-before: always; }
+.chapter__label { color: ${color.muted}; font-size: ${type.small}; margin: 0; }
+.chapter h1 { font-size: ${type.chapter}; }
+.chapter h3 { display: inline; margin: 0; }
+.chapter time, .chapter figcaption, .facts dt, .facts small { color: ${color.muted}; font-size: ${type.small}; }
+.chapter time { margin-left: ${space.sm}; }
+.lede { font-size: ${type.entry}; }
+.facts { margin: ${space.md} 0; }
+.facts div { display: inline-block; width: 24%; vertical-align: top; }
+.facts dd { margin: 0; font-weight: bold; }
+.facts small { display: block; font-weight: normal; }
+.ledger { margin: 0; padding: 0; list-style: none; }
+.ledger li { margin: ${space.md} 0; page-break-inside: avoid; }
+.points { margin: 0; }
+figure { margin: ${space.md} 0; page-break-inside: avoid; }
+figure.narrow { width: 62%; }
+figure img { display: block; width: 100%; }
+.pair figure { display: inline-block; width: 49%; vertical-align: top; }
+table { width: 100%; margin: ${space.sm} 0; border-collapse: collapse; font-size: ${type.table}; page-break-inside: avoid; }
+th, td { padding: ${space.xs} ${space.sm} ${space.xs} 0; border-bottom: 1px solid ${color.hair}; text-align: left; vertical-align: top; }
+pre { padding: ${space.sm}; background: ${color.code}; font: ${type.small} ${mono}; white-space: pre-wrap; page-break-inside: avoid; }
+code { font-family: ${mono}; font-size: ${type.table}; }
 `;
 
 const escapeHtml = text => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -84,6 +111,34 @@ export function renderResumeHtml(markdown) {
   return `<!doctype html><meta charset="utf-8"><style>${css}</style>${out.join("\n")}`;
 }
 
+/** The four project chapters that follow the resume, each on a new page; pictures are read from `imageBase`. */
+export function renderProjectChapters(imageBase) {
+  return PROJECT_SLUGS.map((slug, index) => {
+    const { meta, facts, sections } = readProject(slug);
+    const page = `${SITE}projects/${slug}.html`;
+    return `<div class="chapter">
+<p class="chapter__label">專案說明 ${index + 1} ／ ${PROJECT_SLUGS.length}</p>
+<h1>${renderInline(meta.title)}</h1>
+<p class="sub">${renderInline(meta.meta)}</p>
+<p class="lede">${renderInline(meta.lede)}</p>
+${renderFacts(facts)}
+${renderSections(sections, imageBase, true)}
+<p class="sub">網頁版：<a href="${page}">${page}</a></p>
+</div>`;
+  }).join("\n");
+}
+
+/** Digest of every text and picture the PDF is built from, so a PDF built from older sources can be told apart. */
+export function pdfSourceDigest(resumePath = "resume/max-wang-resume.md") {
+  const hash = createHash("sha256").update(readFileSync(resumePath));
+  for (const slug of PROJECT_SLUGS) {
+    const markdown = readFileSync(`projects/${slug}.md`, "utf8");
+    hash.update(markdown);
+    for (const [, image] of markdown.matchAll(/\]\((img\/[\w-]+\.jpg) /g)) hash.update(readFileSync(`projects/${image}`));
+  }
+  return hash.digest("hex");
+}
+
 /**
  * wkhtmltopdf maps PingFang glyphs such as 工 and 生 to look-alike radical code points (U+2E80–U+2FDF),
  * so the page looks right but search and copy return the wrong characters.
@@ -105,15 +160,14 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const dir = mkdtempSync(join(tmpdir(), "resume-pdf-"));
   try {
     const html = join(dir, "resume.html");
-    const source = readFileSync(input);
-    writeFileSync(html, renderResumeHtml(source.toString("utf8")));
+    writeFileSync(html, renderResumeHtml(readFileSync(input, "utf8")) + renderProjectChapters(`${pathToFileURL(resolve("projects")).href}/`));
     execFileSync("wkhtmltopdf", [
-      "-q", "--page-size", "A4", "--encoding", "utf-8",
+      "-q", "--page-size", "A4", "--encoding", "utf-8", "--enable-local-file-access",
       "--margin-top", "16mm", "--margin-bottom", "16mm", "--margin-left", "18mm", "--margin-right", "18mm",
       html, output,
     ], { stdio: "inherit" });
-    // The trailing comment lets the test tell a PDF built from an older resume apart from a current one.
-    const stamp = `% resume-source-sha256 ${createHash("sha256").update(source).digest("hex")}\n`;
+    // The trailing comment lets the test tell a PDF built from older sources apart from a current one.
+    const stamp = `% resume-source-sha256 ${pdfSourceDigest(input)}\n`;
     writeFileSync(output, Buffer.from(repairTextLayer(readFileSync(output, "latin1")) + stamp, "latin1"));
     console.log(output);
   } finally {

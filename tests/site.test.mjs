@@ -1,9 +1,11 @@
-import { createHash } from "node:crypto";
 import { createServer } from "node:http";
-import { readFile } from "node:fs/promises";
+import { access, readdir, readFile } from "node:fs/promises";
+import { join } from "node:path";
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { renderResumeHtml } from "../scripts/resume-pdf.mjs";
+import { renderProjectPage } from "../scripts/build-projects.mjs";
+import { PROJECT_SLUGS, parseProject, readProject } from "../scripts/project-doc.mjs";
+import { pdfSourceDigest, renderResumeHtml } from "../scripts/resume-pdf.mjs";
 
 async function servePortfolio() {
   const server = createServer(async (request, response) => {
@@ -15,7 +17,9 @@ async function servePortfolio() {
       ["/assets/max-type-mark.png", ["assets/max-type-mark.png", "image/png"]],
       ["/resume/max-wang-resume.pdf", ["resume/max-wang-resume.pdf", "application/pdf"]],
     ]);
-    const entry = paths.get(request.url);
+    const projectFile = request.url.match(/^\/(projects\/(?:img\/)?[\w-]+\.(html|jpg))$/);
+    const entry = paths.get(request.url)
+      ?? (projectFile && [projectFile[1], projectFile[2] === "html" ? "text/html; charset=utf-8" : "image/jpeg"]);
     if (!entry) {
       response.writeHead(404).end();
       return;
@@ -111,8 +115,86 @@ test("serves Max's Chinese portfolio landing page", async t => {
   assert.equal(Buffer.from(await resume.arrayBuffer()).subarray(0, 5).toString(), "%PDF-");
 });
 
-test("resume PDF is searchable and built from the current resume", async () => {
-  const source = await readFile("resume/max-wang-resume.md");
+// The four own projects are the ones a recruiter asks follow-up questions about, so each needs its engineering decisions on the site.
+const projectPages = new Map([
+  ["Taken：終端機、Git、資料庫與文件在同一個視窗", "taken"],
+  ["max-type 與 tg-type：本機語音輸入與免切換的中英輸入法", "typing"],
+  ["Kodama：替 AI 助理保存有出處的記憶", "kodama"],
+  ["OMP Home：讓 AI 寫程式照規矩交付", "omp-home"],
+]);
+
+test("each own project has a page with its architecture, decisions and lessons", async t => {
+  const server = await servePortfolio();
+  t.after(() => server.close());
+  const origin = `http://127.0.0.1:${server.address().port}`;
+  const home = await (await fetch(`${origin}/`)).text();
+  const section = (page, id) => page.match(new RegExp(`<section id="${id}">([\\s\\S]*?)</section>`))?.[1];
+  const entries = html => [...(html ?? "").matchAll(/<li><div><h3>([^<]+)<\/h3>[\s\S]*?<\/div><p>([\s\S]*?)<\/p><\/li>/g)];
+
+  for (const [title, slug] of projectPages) {
+    const [card] = home.match(new RegExp(`<article class="project">(?:(?!</article>)[\\s\\S])*<h3>${title}</h3>[\\s\\S]*?</article>`)) ?? [];
+    assert.match(card, new RegExp(`<a class="project__more" href="projects/${slug}\\.html">`), `${title}: the homepage card should link to its project page`);
+
+    const response = await fetch(`${origin}/projects/${slug}.html`);
+    assert.equal(response.status, 200, `${slug}: project page`);
+    const page = await response.text();
+    assert.match(page, new RegExp(`<h1>${title}</h1>`));
+    assert.deepEqual([...page.matchAll(/<section id="([\w-]+)">/g)].map(([, id]) => id),
+      ["arch", "why", "flow", "measure", "learned", "screens", "limits"], `${slug}: sections`);
+
+    const decisions = entries(section(page, "why"));
+    assert.ok(decisions.length >= 3, `${slug}: 為什麼這樣做 needs at least three decisions, has ${decisions.length}`);
+    for (const [, decision, reason] of decisions) assert.ok(reason.replace(/<[^>]+>/g, "").length >= 20, `${slug}: 「${decision}」 has no reason`);
+    assert.ok(entries(section(page, "learned")).length >= 3, `${slug}: 學到的 needs at least three lessons`);
+    assert.match(section(page, "measure"), /<table>[\s\S]*<td/, `${slug}: 量測 needs a table`);
+    assert.match(section(page, "limits"), /<li>/, `${slug}: 沒做到的 needs at least one limit`);
+
+    const figures = [...page.matchAll(/<img src="(img\/[\w-]+\.jpg)" alt="([^"]*)"/g)];
+    assert.match(section(page, "arch"), /<img src="img\//, `${slug}: 架構 needs a diagram`);
+    for (const [, src, alt] of figures) {
+      assert.ok(alt.length >= 8, `${slug}: ${src} needs a description`);
+      const image = await fetch(`${origin}/projects/${src}`);
+      assert.equal(image.status, 200, `${slug}: ${src}`);
+      assert.ok((await image.arrayBuffer()).byteLength > 10_000, `${slug}: ${src} is not a real picture`);
+    }
+    assert.match(page, /<a href="\.\.\/">← 王博生 Max Wang<\/a>/);
+    assert.match(page, /<a href="\.\.\/resume\/max-wang-resume\.pdf">履歷 PDF ↓<\/a>/);
+  }
+});
+
+test("committed project pages match their project documents", async () => {
+  for (const slug of PROJECT_SLUGS) {
+    assert.equal(await readFile(`projects/${slug}.html`, "utf8"), renderProjectPage(readProject(slug)), `${slug}: rerun node scripts/build-projects.mjs`);
+  }
+});
+
+test("a project document that only lists features cannot be built", async () => {
+  const taken = await readFile("projects/taken.md", "utf8");
+  const replaceSection = (id, body) => taken.replace(new RegExp(`(## [^\\n]* \\{#${id}\\}\\n)[\\s\\S]*?(?=\\n## |$)`), `$1${body}`);
+
+  assert.throws(() => parseProject(replaceSection("why", "\n- 終端機\n- Git\n- 資料庫\n")), /為什麼這樣做 needs at least three decisions, has 0/);
+  assert.throws(() => parseProject(replaceSection("why", "\n### 獨立常駐程式\n\n有做。\n\n### 留白\n\n有做。\n\n### 畫布\n\n有做。\n")), /「獨立常駐程式」 needs its reason/);
+  assert.throws(() => parseProject(replaceSection("arch", "\n終端機由獨立的常駐程式持有。\n")), /架構 needs a diagram/);
+  assert.throws(() => parseProject(taken.replace(/\n## 學到的 \{#learned\}\n[\s\S]*?(?=\n## )/, "")), /project sections must be/);
+});
+
+test("published project documents carry no private references or dead links", async () => {
+  const sources = (await readdir("projects/sources")).sort();
+  const linked = PROJECT_SLUGS.flatMap(slug => (readProject(slug).meta.sources ?? "").split(",").map(name => name.trim()).filter(Boolean));
+  assert.deepEqual(sources, linked.sort(), "every published source is linked from its project page");
+
+  // Commit ids (bare or quoted), private repositories, host addresses and local paths stay out of the public site.
+  const privateReference = /\b(?=[0-9a-f]*\d)(?=[0-9a-f]*[a-f])[0-9a-f]{7,40}\b|github\.com\/s724959099\/(?!max-personal-site)|\b\d{1,3}(?:\.\d{1,3}){3}\b|阿里雲|東京主機|\/Users\/|~\/|nba05/;
+  for (const file of [...sources.map(name => join("projects/sources", name)), ...PROJECT_SLUGS.map(slug => `projects/${slug}.md`)]) {
+    const text = await readFile(file, "utf8");
+    assert.doesNotMatch(text, privateReference, file);
+    for (const [, target] of text.matchAll(/\]\(([^)\s]+)/g)) {
+      if (!/^(?:https?:|mailto:|#)/.test(target)) await assert.doesNotReject(access(join(file, "..", target)), `${file}: ${target}`);
+    }
+  }
+});
+
+test("resume PDF is searchable and built from the current resume and project documents", async () => {
   const pdf = (await readFile("resume/max-wang-resume.pdf")).toString("latin1");
 
   const targets = [...pdf.matchAll(/begincmap[\s\S]*?endcmap/g)].flatMap(([map]) => map.match(/\[[^\]]*\]/g) ?? []).join("");
@@ -120,7 +202,10 @@ test("resume PDF is searchable and built from the current resume", async () => {
   // Radical look-alikes (U+2E80–U+2FDF) render like 工、生、用 but break search and copy.
   assert.deepEqual(targets.match(/<2(?:E[89A-F]|F[0-9A-D])[0-9A-F]>/gi) ?? [], []);
 
-  assert.match(pdf.slice(-200), new RegExp(`% resume-source-sha256 ${createHash("sha256").update(source).digest("hex")}`));
+  assert.match(pdf.slice(-200), new RegExp(`% resume-source-sha256 ${pdfSourceDigest()}`), "rerun node scripts/resume-pdf.mjs");
+  const figures = new Set(PROJECT_SLUGS.flatMap(slug => readProject(slug).sections.flatMap(({ blocks }) =>
+    blocks.filter(block => block.type === "figures").flatMap(block => block.items.map(({ src }) => src)))));
+  assert.equal(pdf.match(/\/Subtype \/Image/g)?.length, figures.size, "every project figure is embedded in the PDF");
 });
 
 test("resume converter rejects Markdown it would print verbatim", () => {

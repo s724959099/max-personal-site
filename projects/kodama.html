@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kodama：替 AI 助理保存有出處的記憶｜王博生 Max Wang</title>
+<meta name="description" content="看到 OpenClaw 與 Hermes 這類能自己架的 AI 助理，想弄懂它們怎麼運作，於是從零做一個自己的版本。它長成七個服務，最後砍回一個只做「存」與「找」的記憶入口。">
+<style>
+  :root {
+    --canvas: #b9cbc2; --white-ink: #fbfaf3; --ink: #13212d; --ink-soft: #29404a; --muted: #3f5c58;
+    --line: #78948b; --accent-dark: #176957; --mark: #cfe8df; --code: #eef2ea;
+    --xs: 4px; --sm: 8px; --md: 12px; --lg: 16px; --xl: 24px; --2xl: 32px; --3xl: 48px;
+    --radius-sm: 4px; --toc: 200px; --narrow: 560px; --measure: 44em;
+    --display: "Iowan Old Style", "Baskerville", "Noto Serif TC", Georgia, serif;
+    --body: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", "Noto Sans TC", sans-serif;
+    --mono: ui-monospace, "SF Mono", Menlo, monospace;
+    --hair: .5px solid color-mix(in srgb, var(--line) 72%, transparent);
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: var(--xl); }
+  body { margin: 0; background: var(--canvas); color: var(--ink); font-family: var(--body); line-height: 1.6; }
+  h1, h2, h3, p, ul, ol, figure, dl, dd, pre { margin: 0; }
+  h1, h2, h3 { font-weight: 400; text-wrap: balance; }
+  ul, ol { padding: 0; list-style: none; }
+  a { color: inherit; }
+  a:focus-visible { outline: 2px solid var(--accent-dark); outline-offset: 2px; }
+  .page { width: min(calc(100% - var(--2xl)), 1440px); margin: 0 auto; padding: 0 var(--xl) var(--3xl); background: var(--white-ink); }
+  .crumb { display: flex; justify-content: space-between; padding: var(--xl) 0 var(--lg); border-bottom: 1px solid var(--ink); color: var(--muted); font-size: 12px; }
+  .crumb a, .source a { text-decoration: none; border-bottom: .5px solid var(--accent-dark); }
+  .hero { display: grid; grid-template-columns: 78px minmax(0, 1fr); gap: var(--lg); padding: var(--2xl) 0; border-bottom: var(--hair); }
+  .hero__number { color: var(--accent-dark); font: 400 46px / .9 var(--display); letter-spacing: -.04em; }
+  .hero h1 { font: 400 clamp(30px, 4vw, 48px) / 1.05 var(--display); letter-spacing: -.04em; }
+  .hero__meta { margin-top: var(--sm); color: var(--muted); font-size: 12px; }
+  .hero__lede { max-width: 40em; margin-top: var(--lg); font: 400 19px / 1.55 var(--display); }
+  .facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--lg); margin-top: var(--xl); }
+  .facts dt { color: var(--muted); font-size: 12px; }
+  .facts dd { font: 400 26px / 1.1 var(--display); font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+  .facts small { display: block; margin-top: var(--xs); color: var(--ink-soft); font: 400 12px / 1.4 var(--body); letter-spacing: 0; }
+  .layout { display: grid; grid-template-columns: var(--toc) minmax(0, 1fr); gap: var(--3xl); }
+  .toc { position: sticky; top: var(--xl); align-self: start; padding-top: var(--3xl); font-size: 13px; }
+  .toc li { padding: var(--sm) 0; border-bottom: var(--hair); }
+  .toc a { display: flex; justify-content: space-between; gap: var(--sm); color: var(--ink-soft); text-decoration: none; }
+  .toc a span { color: var(--muted); font-variant-numeric: tabular-nums; }
+  .toc a:hover { color: var(--accent-dark); }
+  section { padding-top: var(--3xl); }
+  section > h2 { padding-bottom: var(--md); border-bottom: .5px solid var(--ink); font: 400 30px / 1.1 var(--display); letter-spacing: -.035em; }
+  section > p { max-width: var(--measure); margin-top: var(--lg); color: var(--ink-soft); font-size: 15px; }
+  mark { background: var(--mark); color: inherit; }
+  code { padding: 0 var(--xs); border-radius: var(--radius-sm); background: var(--code); font: 13px var(--mono); }
+  pre { margin-top: var(--lg); padding: var(--lg); overflow-x: auto; border: var(--hair); border-radius: var(--radius-sm); background: var(--code); font: 13px / 1.6 var(--mono); }
+  figure { margin-top: var(--xl); }
+  figure.narrow { max-width: var(--narrow); }
+  figure a { display: block; }
+  figure img { display: block; width: 100%; height: auto; border: var(--hair); border-radius: var(--radius-sm); }
+  figcaption { margin-top: var(--sm); color: var(--muted); font-size: 12px; }
+  .pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--xl); align-items: start; }
+  .points { margin-top: var(--md); }
+  .points li { position: relative; max-width: var(--measure); padding: var(--xs) 0 var(--xs) var(--lg); color: var(--ink-soft); font-size: 14px; }
+  .points li::before { position: absolute; left: 0; color: var(--accent-dark); content: "—"; }
+  .ledger { counter-reset: row; }
+  .ledger li { display: grid; grid-template-columns: 40px minmax(180px, .7fr) minmax(0, 1.3fr); gap: var(--lg); align-items: baseline; padding: var(--lg) 0; border-bottom: var(--hair); }
+  .ledger li::before { counter-increment: row; content: counter(row, decimal-leading-zero); color: var(--accent-dark); font: 400 18px / 1 var(--display); }
+  .ledger h3 { font: 400 19px / 1.25 var(--display); }
+  .ledger p { color: var(--ink-soft); font-size: 14px; }
+  .ledger time { display: block; margin-top: var(--xs); color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+  .table { margin-top: var(--lg); overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+  th, td { padding: var(--md) var(--lg) var(--md) 0; border-bottom: var(--hair); text-align: left; vertical-align: baseline; }
+  th { color: var(--accent-dark); font-size: 12px; font-weight: 500; }
+  .source { display: flex; justify-content: space-between; gap: var(--xl); margin-top: var(--3xl); padding-top: var(--xl); border-top: .5px solid var(--ink); color: var(--muted); font-size: 12px; }
+  .source nav { display: flex; flex-wrap: wrap; gap: var(--lg); }
+  @media (max-width: 900px) {
+    .page { padding: 0 var(--lg) var(--2xl); }
+    .layout { grid-template-columns: minmax(0, 1fr); }
+    .toc { position: static; padding-top: var(--xl); }
+    .toc ol { display: flex; flex-wrap: wrap; gap: var(--xs) var(--lg); }
+    .toc li { border-bottom: 0; }
+    .toc a span { display: none; }
+    .hero { grid-template-columns: 52px minmax(0, 1fr); }
+    .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .pair { grid-template-columns: minmax(0, 1fr); }
+    .ledger li { grid-template-columns: 32px minmax(0, 1fr); }
+    .ledger li > p { grid-column: 2; }
+    .source { flex-direction: column; }
+  }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+</style>
+</head>
+<body>
+<main class="page">
+<nav class="crumb" aria-label="位置"><a href="../">← 王博生 Max Wang</a><span>專案 07 ／ 09</span></nav>
+<header class="hero">
+<span class="hero__number">07</span>
+<div>
+<h1>Kodama：替 AI 助理保存有出處的記憶</h1>
+<p class="hero__meta">2026.02 起｜記憶服務｜TypeScript、PostgreSQL、MCP、BGE-M3 向量模型</p>
+<p class="hero__lede">看到 OpenClaw 與 Hermes 這類能自己架的 AI 助理，想弄懂它們怎麼運作，於是<mark>從零做一個自己的版本</mark>。它長成七個服務，最後砍回一個只做「存」與「找」的記憶入口。</p>
+<dl class="facts">
+<div><dt>記憶</dt><dd>140,172 <small>筆，全部可語意搜尋</small></dd></div>
+<div><dt>召回率 Recall@5</dt><dd>19.0% → 47.6% <small>同一資料庫、同 21 題</small></dd></div>
+<div><dt>查詢中位數</dt><dd>35.9 → 3.3 秒 <small>同一次對照</small></dd></div>
+<div><dt>收斂時刪除</dt><dd>22 萬行 <small>1,276 個檔案</small></dd></div>
+</dl>
+</div>
+</header>
+<div class="layout">
+<nav class="toc" aria-label="章節">
+<ol>
+<li><a href="#arch">架構<span>01</span></a></li>
+<li><a href="#why">為什麼這樣做<span>02</span></a></li>
+<li><a href="#flow">記憶怎麼寫入、怎麼查<span>03</span></a></li>
+<li><a href="#measure">量測<span>04</span></a></li>
+<li><a href="#learned">學到的<span>05</span></a></li>
+<li><a href="#screens">畫面<span>06</span></a></li>
+<li><a href="#limits">沒做到的<span>07</span></a></li>
+</ol>
+</nav>
+<div>
+<section id="arch">
+<h2>架構：從七個服務到一個入口</h2>
+<p>收斂前，一句話要經過入口、執行器、資料 API 才到資料庫。2026-09-14 拆掉外殼，理由是<mark>日常只用到存與找</mark>，其他服務各自要設定、部署、除錯。</p>
+<figure><a href="img/kodama-arch-before.jpg"><img src="img/kodama-arch-before.jpg" alt="收斂前的架構圖：入口、執行、資料三組共七個服務，使用者從 Discord 或網頁進來"></a><figcaption>收斂前：七個服務，記憶只是其中一層。</figcaption></figure>
+<figure><a href="img/kodama-arch-now.jpg"><img src="img/kodama-arch-now.jpg" alt="現在的架構圖：AI 助理經本機的 MCP 入口算向量後直連自管主機上的資料庫"></a><figcaption>現在：沒有 HTTP 服務，資料庫是唯一權威。</figcaption></figure>
+<p>Kodama 現在不回答問題。它替其他 AI 助理保存有來源的決策、偏好與教訓，提問時把相關原文交回去，答案由上層模型寫。</p>
+</section>
+<section id="why">
+<h2>為什麼這樣做</h2>
+<ol class="ledger">
+<li><div><h3>分成本機與雲端兩套</h3><time>05-27</time></div><p>雲端要一直在線才能回 Discord，本機要碰得到專案檔案。記憶只放一份在雲端資料庫，兩邊都連它，不做兩份同步。</p></li>
+<li><div><h3>拆成四個服務，三天後合回單體</h3><time>03-16 → 03-19</time></div><p>拆開後多出型別樁與約 700 行接線程式，沒有換到任何獨立部署的好處，所以合回去。</p></li>
+<li><div><h3>語意優先的加權名次融合</h3><time>07-04</time></div><p>243 題裡，時間那一路的前 50 名一題正解都沒有；三路等權的 Recall@10 是 75.6%，語意單路就有 82.6%。所以改成語意權重 1.0、其他兩路 0.3，時間路退出。</p></li>
+<li><div><h3>砍回單一 MCP 入口</h3><time>09-14</time></div><p>刪掉網頁、Discord、排程、執行器與自我演進，共 1,276 個檔案、22 萬行。刪除前的最後一版留在備份分支，同一天補一篇決策紀錄。</p></li>
+<li><div><h3>向量改在本機算</h3><time>09-15</time></div><p>記憶內容不必再送第三方算向量。換之前先驗證本機與雲端算出的向量相似度是 0.999999，品質不變才換。</p></li>
+<li><div><h3>索引先取候選，候選內才算新舊</h3><time>11-08</time></div><p>把「距離乘衰減」寫進排序條件，資料庫就放棄向量索引改成全表掃描。改成三段：索引取候選、候選內重排、最後才讀正文。</p></li>
+<li><div><h3>離開託管平台</h3></div><p>收斂後雲端只剩資料庫，最後連資料庫也搬到自己管的主機。原因是密碼集中放在託管平台有資安疑慮，而且平台的服務要中斷。</p></li>
+</ol>
+</section>
+<section id="flow">
+<h2>記憶怎麼寫入、怎麼查</h2>
+<p>寫進去的是可以單獨讀懂的結論，不是整份逐字稿。查詢跑三條路，用名次融合，<mark>不混用各路的原始分數</mark>；融合公式是每一路的 w/(60+名次) 相加。</p>
+<figure><a href="img/kodama-loop.jpg"><img src="img/kodama-loop.jpg" alt="記憶的閉環：提問前帶出相關記憶並附上原文，對話紀錄整理成結論後寫入，下次找得到"></a><figcaption>用過的經驗回到下一次對話。</figcaption></figure>
+<figure><a href="img/kodama-write.jpg"><img src="img/kodama-write.jpg" alt="寫入流程：助理呼叫保存或本機對話紀錄，經遮蔽憑證、蒸餾結論、判斷重複，寫入正文與出處並補向量"></a><figcaption>寫入：向量服務失敗時原文照存，由補算路徑接手。</figcaption></figure>
+<figure><a href="img/kodama-query.jpg"><img src="img/kodama-query.jpg" alt="查詢流程：語意向量、關鍵字、記憶關聯圖三路取候選，候選內算新舊衰減後加權名次融合，前 200 名選擇性重排"></a><figcaption>查詢：語意權重 1.0，關鍵字與關聯圖各 0.3。</figcaption></figure>
+<ul class="points">
+<li>近乎重複：同類別相似度 0.95 以上併入既有那筆</li>
+<li>重送同一筆：由資料庫唯一鍵擋下</li>
+<li>本機對話每五分鐘檢查一次，整理成新記憶</li>
+</ul>
+</section>
+<section id="measure">
+<h2>量測</h2>
+<p>數字都是當時條件下的紀錄。題庫、k 值與版本不同的數字<mark>不連成一條成長線</mark>。</p>
+<div class="table"><table>
+<thead><tr><th>指標</th><th>修改前</th><th>修改後</th><th>條件</th></tr></thead>
+<tbody>
+<tr><td>Recall@5</td><td>19.0%</td><td>47.6%</td><td>11-08 同一正式庫、同一小時、同 21 題</td></tr>
+<tr><td>MRR</td><td>0.191</td><td>0.393</td><td>同上</td></tr>
+<tr><td>查詢中位數</td><td>35.9 秒</td><td>3.3 秒</td><td>同上</td></tr>
+<tr><td>向量服務記憶體尖峰</td><td>9.4 GB</td><td>2.8 GB</td><td>關掉啟動時的圖最佳化</td></tr>
+<tr><td>本機對雲端向量相似度</td><td>—</td><td>0.999999</td><td>09-15 同模型驗證</td></tr>
+</tbody>
+</table></div>
+<p>早期評測集曾記過 88% 與 100%，後來改記為隨抽樣變動的區間；這裡採較晚、較保守的紀錄。</p>
+</section>
+<section id="learned">
+<h2>學到的</h2>
+<ol class="ledger">
+<li><div><h3>寫入成功不等於找得到</h3></div><p>關鍵字搜尋的分詞器用英文詞表，中文全被切成同一個「未知字」，搜中文等於在比誰的未知字多。換成多語分詞器才修好。</p></li>
+<li><div><h3>記憶體爆掉要先量</h3></div><p>向量服務一直因記憶體不足重啟，原以為模型太大。實測是啟動時的圖最佳化衝到 9.4 GB，關掉後尖峰只剩 2.8 GB。</p></li>
+<li><div><h3>條件不同的分數不能比</h3></div><p>儀表板只把量測條件相同的輪次放在同一組；舊輪次沒有記錄條件，就各自單獨一列，不並列比較。</p></li>
+<li><div><h3>自動演進有極限</h3></div><p>讓 AI 自己改人格，曾連續 14 次判斷「不需要」，有價值的變更全靠人授權。後來改成人審的規則加上機械檢查。</p></li>
+<li><div><h3>排序式寫錯，索引就失效</h3></div><p>檢索前後改了八次，每一次都是量到問題才改，不是照論文一次定案。最痛的一次是排序條件讓資料庫放棄索引，查一次要等三十幾秒。</p></li>
+</ol>
+</section>
+<section id="screens">
+<h2>畫面</h2>
+<p>舊服務都已下線。舊畫面是把當年的程式碼取出、在本機實際執行後截圖，後端用示範資料代替。</p>
+<div class="pair">
+<figure><a href="img/kodama-old-chat.jpg"><img src="img/kodama-old-chat.jpg" alt="七服務時期的聊天頁：左側是 16 個 agent 名冊，右側是對話"></a><figcaption>收斂前最後一版的聊天頁；名冊是當時的真實設定，對話是示範資料。</figcaption></figure>
+<figure><a href="img/kodama-evaluation.jpg"><img src="img/kodama-evaluation.jpg" alt="現在的檢索品質頁：每一輪的題庫、k 值、召回率、MRR 與延遲"></a><figcaption>現在唯一的畫面：唯讀的檢索品質儀表板。</figcaption></figure>
+</div>
+</section>
+<section id="limits">
+<h2>沒做到的</h2>
+<ul class="points">
+<li>時間那一路有實作，預設不加入融合</li>
+<li>09-25 到 11-07 的自動回想因為查太慢被放棄</li>
+<li>還沒有安靜時期的新評測基準</li>
+<li>本機向量服務掛掉時，內容會送到第三方算向量；系統會記帳並告警</li>
+<li>早期的自我演進沒有證明能讓助理變好，收斂時整段拆掉</li>
+</ul>
+</section>
+<footer class="source">
+<span>這頁整理自專案原稿，數字的量測條件寫在原稿。</span>
+<nav aria-label="延伸閱讀"><a href="https://github.com/s724959099/max-personal-site/blob/main/projects/sources/kodama-retrospective.md">讀專案原稿 ↗</a>
+<a href="../resume/max-wang-resume.pdf">履歷 PDF ↓</a></nav>
+</footer>
+</div>
+</div>
+</main>
+</body>
+</html>
