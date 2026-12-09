@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Taken：終端機、Git、資料庫與文件在同一個視窗｜王博生 Max Wang</title>
+<meta name="description" content="把終端機、Git、資料庫、Notebook、瀏覽器與文件放進同一個 macOS 視窗，一個人做了 11 週。核心取捨是分頁裝的是真資源，不是模擬畫面，以及把踩過的錯變成機器擋得住的檢查。">
+<style>
+  :root {
+    --canvas: #b9cbc2; --white-ink: #fbfaf3; --ink: #13212d; --ink-soft: #29404a; --muted: #3f5c58;
+    --line: #78948b; --accent-dark: #176957; --mark: #cfe8df; --code: #eef2ea;
+    --xs: 4px; --sm: 8px; --md: 12px; --lg: 16px; --xl: 24px; --2xl: 32px; --3xl: 48px;
+    --radius-sm: 4px; --toc: 200px; --narrow: 560px; --measure: 44em;
+    --display: "Iowan Old Style", "Baskerville", "Noto Serif TC", Georgia, serif;
+    --body: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", "Noto Sans TC", sans-serif;
+    --mono: ui-monospace, "SF Mono", Menlo, monospace;
+    --hair: .5px solid color-mix(in srgb, var(--line) 72%, transparent);
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: var(--xl); }
+  body { margin: 0; background: var(--canvas); color: var(--ink); font-family: var(--body); line-height: 1.6; }
+  h1, h2, h3, p, ul, ol, figure, dl, dd, pre { margin: 0; }
+  h1, h2, h3 { font-weight: 400; text-wrap: balance; }
+  ul, ol { padding: 0; list-style: none; }
+  a { color: inherit; }
+  a:focus-visible { outline: 2px solid var(--accent-dark); outline-offset: 2px; }
+  .page { width: min(calc(100% - var(--2xl)), 1440px); margin: 0 auto; padding: 0 var(--xl) var(--3xl); background: var(--white-ink); }
+  .crumb { display: flex; justify-content: space-between; padding: var(--xl) 0 var(--lg); border-bottom: 1px solid var(--ink); color: var(--muted); font-size: 12px; }
+  .crumb a, .source a { text-decoration: none; border-bottom: .5px solid var(--accent-dark); }
+  .hero { display: grid; grid-template-columns: 78px minmax(0, 1fr); gap: var(--lg); padding: var(--2xl) 0; border-bottom: var(--hair); }
+  .hero__number { color: var(--accent-dark); font: 400 46px / .9 var(--display); letter-spacing: -.04em; }
+  .hero h1 { font: 400 clamp(30px, 4vw, 48px) / 1.05 var(--display); letter-spacing: -.04em; }
+  .hero__meta { margin-top: var(--sm); color: var(--muted); font-size: 12px; }
+  .hero__lede { max-width: 40em; margin-top: var(--lg); font: 400 19px / 1.55 var(--display); }
+  .facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--lg); margin-top: var(--xl); }
+  .facts dt { color: var(--muted); font-size: 12px; }
+  .facts dd { font: 400 26px / 1.1 var(--display); font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+  .facts small { display: block; margin-top: var(--xs); color: var(--ink-soft); font: 400 12px / 1.4 var(--body); letter-spacing: 0; }
+  .layout { display: grid; grid-template-columns: var(--toc) minmax(0, 1fr); gap: var(--3xl); }
+  .toc { position: sticky; top: var(--xl); align-self: start; padding-top: var(--3xl); font-size: 13px; }
+  .toc li { padding: var(--sm) 0; border-bottom: var(--hair); }
+  .toc a { display: flex; justify-content: space-between; gap: var(--sm); color: var(--ink-soft); text-decoration: none; }
+  .toc a span { color: var(--muted); font-variant-numeric: tabular-nums; }
+  .toc a:hover { color: var(--accent-dark); }
+  section { padding-top: var(--3xl); }
+  section > h2 { padding-bottom: var(--md); border-bottom: .5px solid var(--ink); font: 400 30px / 1.1 var(--display); letter-spacing: -.035em; }
+  section > p { max-width: var(--measure); margin-top: var(--lg); color: var(--ink-soft); font-size: 15px; }
+  mark { background: var(--mark); color: inherit; }
+  code { padding: 0 var(--xs); border-radius: var(--radius-sm); background: var(--code); font: 13px var(--mono); }
+  pre { margin-top: var(--lg); padding: var(--lg); overflow-x: auto; border: var(--hair); border-radius: var(--radius-sm); background: var(--code); font: 13px / 1.6 var(--mono); }
+  figure { margin-top: var(--xl); }
+  figure.narrow { max-width: var(--narrow); }
+  figure a { display: block; }
+  figure img { display: block; width: 100%; height: auto; border: var(--hair); border-radius: var(--radius-sm); }
+  figcaption { margin-top: var(--sm); color: var(--muted); font-size: 12px; }
+  .pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--xl); align-items: start; }
+  .points { margin-top: var(--md); }
+  .points li { position: relative; max-width: var(--measure); padding: var(--xs) 0 var(--xs) var(--lg); color: var(--ink-soft); font-size: 14px; }
+  .points li::before { position: absolute; left: 0; color: var(--accent-dark); content: "—"; }
+  .ledger { counter-reset: row; }
+  .ledger li { display: grid; grid-template-columns: 40px minmax(180px, .7fr) minmax(0, 1.3fr); gap: var(--lg); align-items: baseline; padding: var(--lg) 0; border-bottom: var(--hair); }
+  .ledger li::before { counter-increment: row; content: counter(row, decimal-leading-zero); color: var(--accent-dark); font: 400 18px / 1 var(--display); }
+  .ledger h3 { font: 400 19px / 1.25 var(--display); }
+  .ledger p { color: var(--ink-soft); font-size: 14px; }
+  .ledger time { display: block; margin-top: var(--xs); color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+  .table { margin-top: var(--lg); overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+  th, td { padding: var(--md) var(--lg) var(--md) 0; border-bottom: var(--hair); text-align: left; vertical-align: baseline; }
+  th { color: var(--accent-dark); font-size: 12px; font-weight: 500; }
+  .source { display: flex; justify-content: space-between; gap: var(--xl); margin-top: var(--3xl); padding-top: var(--xl); border-top: .5px solid var(--ink); color: var(--muted); font-size: 12px; }
+  .source nav { display: flex; flex-wrap: wrap; gap: var(--lg); }
+  @media (max-width: 900px) {
+    .page { padding: 0 var(--lg) var(--2xl); }
+    .layout { grid-template-columns: minmax(0, 1fr); }
+    .toc { position: static; padding-top: var(--xl); }
+    .toc ol { display: flex; flex-wrap: wrap; gap: var(--xs) var(--lg); }
+    .toc li { border-bottom: 0; }
+    .toc a span { display: none; }
+    .hero { grid-template-columns: 52px minmax(0, 1fr); }
+    .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .pair { grid-template-columns: minmax(0, 1fr); }
+    .ledger li { grid-template-columns: 32px minmax(0, 1fr); }
+    .ledger li > p { grid-column: 2; }
+    .source { flex-direction: column; }
+  }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+</style>
+</head>
+<body>
+<main class="page">
+<nav class="crumb" aria-label="位置"><a href="../">← 王博生 Max Wang</a><span>專案 05 ／ 09</span></nav>
+<header class="hero">
+<span class="hero__number">05</span>
+<div>
+<h1>Taken：終端機、Git、資料庫與文件在同一個視窗</h1>
+<p class="hero__meta">2026.09 起｜macOS 桌面 App｜Tauri、Rust、React、TypeScript</p>
+<p class="hero__lede">把終端機、Git、資料庫、Notebook、瀏覽器與文件放進同一個 macOS 視窗，一個人做了 11 週。核心取捨是<mark>分頁裝的是真資源，不是模擬畫面</mark>，以及把踩過的錯變成機器擋得住的檢查。</p>
+<dl class="facts">
+<div><dt>提交</dt><dd>712 <small>次，11 週，2026-09-23 起</small></dd></div>
+<div><dt>程式量</dt><dd>約 17.8 萬行 <small>TypeScript 與 Rust</small></dd></div>
+<div><dt>Rust 測試</dt><dd>606 <small>個，另有 TypeScript 測試約 7.8 萬行</small></dd></div>
+<div><dt>決策紀錄</dt><dd>64 <small>篇，刪功能前先封存</small></dd></div>
+</dl>
+</div>
+</header>
+<div class="layout">
+<nav class="toc" aria-label="章節">
+<ol>
+<li><a href="#arch">架構<span>01</span></a></li>
+<li><a href="#why">為什麼這樣做<span>02</span></a></li>
+<li><a href="#flow">一項改動怎麼走<span>03</span></a></li>
+<li><a href="#measure">量測<span>04</span></a></li>
+<li><a href="#learned">學到的<span>05</span></a></li>
+<li><a href="#screens">畫面<span>06</span></a></li>
+<li><a href="#limits">沒做到與收掉的<span>07</span></a></li>
+</ol>
+</nav>
+<div>
+<section id="arch">
+<h2>架構：畫面、原生層與終端機常駐程式</h2>
+<p>核心是 Workspace、Pane、Tab 三層：專案是 Workspace，視窗切成 Pane，Pane 放多個 Tab。<mark>終端機由獨立的常駐程式持有</mark>，App 重開後接回同一個 shell。</p>
+<figure><a href="img/taken-arch.jpg"><img src="img/taken-arch.jpg" alt="Taken 架構圖：畫面層、原生層與終端機常駐程式三組，箭頭標出開資源、查詢與終端機輸入輸出"></a><figcaption>App 重啟後，畫面層向常駐程式要回原本的終端機。</figcaption></figure>
+<ul class="points">
+<li>畫面層與原生層各有專屬測試</li>
+<li>Rust 拆成三個獨立 crate</li>
+<li>終端機與資料庫不連結畫面，可以單獨測</li>
+</ul>
+</section>
+<section id="why">
+<h2>為什麼這樣做</h2>
+<ol class="ledger">
+<li><div><h3>終端機交給獨立的常駐程式</h3></div><p>App 升級或當掉不能殺死正在跑的 shell。常駐程式持有真正的 PTY，並保留最近 1 MiB 輸出；App 重開後由畫面層向它要回原本的終端機並重播。</p></li>
+<li><div><h3>整組移除代理工作台，主畫面留白</h3><time>10-05</time></div><p>九月先做了一套含對話、快問與語音的代理工作台，10 月 5 日整個移除，改成空白 Dashboard 加一排真資源工具。主畫面不放統計、不放卡片，能力都是使用者自己開的工具。</p></li>
+<li><div><h3>把 Markdown 當成寫文件與畫圖的畫布</h3></div><p>一個程式碼區塊就是一張圖，改一行字圖就跟著變，不用開繪圖軟體。量過之後才確定值得：純文字幾乎沒有省，一張圖約 10 行原稿，差距全在圖上。</p></li>
+<li><div><h3>快捷鍵做成一張可編輯的資料表</h3></div><p>所有動作與檔案都在同一個搜尋框裡找。快捷鍵集中在一張表，不散在程式各處，改鍵位不用找程式碼。</p></li>
+<li><div><h3>移除功能前先打封存標籤</h3></div><p>分支只是暫時的，主線永遠可以安裝。要刪的功能先打標籤、寫一篇決策紀錄，之後才能放心刪掉，需要時取得回來。</p></li>
+</ol>
+</section>
+<section id="flow">
+<h2>一項改動怎麼走</h2>
+<p>一個人做 11 週而不失控，靠的是固定的路徑：先寫會失敗的測試，實作，在真的 App 走一遍，推送前跑總檢查；出事就記進錯誤帳，<mark>補一道會擋住它的檢查</mark>。</p>
+<figure class="narrow"><a href="img/taken-discipline.jpg"><img src="img/taken-discipline.jpg" alt="開發流程泳道圖：開發、機器、紀錄三條泳道，從先寫測試、實作、真 App 走一遍、推送前總檢查到記進錯誤帳"></a><figcaption>同一類錯誤第二次出現時，補的是會擋住它的檢查，不是備忘。</figcaption></figure>
+<figure><a href="img/taken-git.jpg"><img src="img/taken-git.jpg" alt="Git 結構圖：每項改動一個隔離工作區，推送前驗證後合併進主線，移除功能前封存"></a><figcaption>每項改動一個隔離工作區；棄用功能前先打標籤。</figcaption></figure>
+<ul class="points">
+<li>每個工作區一個測試實例，互不干擾</li>
+<li>重型建置排隊，不搶資源</li>
+<li>Rust 建置交給另一台 Mac</li>
+</ul>
+</section>
+<section id="measure">
+<h2>量測</h2>
+<p>Markdown 比手寫 HTML 短多少，是實際量出來的。HTML 只算文件正文，已扣掉頁面共用外殼。結論是<mark>純文字沒有省，省在圖</mark>。</p>
+<div class="table"><table>
+<thead><tr><th>內容</th><th>Markdown 原稿</th><th>正文 HTML</th><th>倍數</th></tr></thead>
+<tbody>
+<tr><td>39 篇決策紀錄（純文字）平均</td><td>2,712 位元組</td><td>3,226 位元組</td><td>約 1.2 倍</td></tr>
+<tr><td>架構規格頁（表格與程式碼）</td><td>7,278 位元組</td><td>12,555 位元組</td><td>約 1.7 倍</td></tr>
+<tr><td>圖表範例頁（泳道、流程與圖表）</td><td>1,920 位元組</td><td>92,672 字元</td><td>約 48 倍</td></tr>
+</tbody>
+</table></div>
+<p>第三列的 HTML 是 Taken 算出的畫面結構，含 5 張 SVG；手寫 HTML 也要自己畫這 5 張圖。</p>
+<ul class="points">
+<li>錯誤紀錄 55 筆，分成 30 類</li>
+<li>現行規格 36 頁</li>
+<li>提交集中在十月：9 月 78、10 月 327、11 月 201</li>
+</ul>
+</section>
+<section id="learned">
+<h2>學到的</h2>
+<ol class="ledger">
+<li><div><h3>純文字沒有省，省在圖</h3></div><p>原本以為 Markdown 整體都比 HTML 短。量過才知道決策紀錄只差 1.2 倍，圖表頁差 48 倍。之後把力氣放在圖的區塊，而不是文字排版。</p></li>
+<li><div><h3>踩過的錯要變成機器擋得住的檢查</h3></div><p>備忘會被忘記。每一類錯在帳本上記一筆，並指到擋住它的測試；同一類錯第二次出現，就補檢查而不是再寫一次提醒。</p></li>
+<li><div><h3>主畫面留白比放滿好用</h3></div><p>代理工作台做了也用了，最後整組收掉。留下來每天用的是終端機、Git、資料庫與文件這些真資源，工具自己會說話。</p></li>
+<li><div><h3>刪除要留得回來</h3></div><p>做過又收掉的功能都有決策紀錄與封存標籤，不是默默消失。半年後回頭看，查得到當時為什麼刪。</p></li>
+</ol>
+</section>
+<section id="screens">
+<h2>畫面</h2>
+<p>畫面取自真實運作的 App，資料是示範專案。終端機是 canvas，畫面結構取不下來，圖上的文字是從真實 PTY 緩衝區讀出後疊上的。</p>
+<div class="pair">
+<figure><a href="img/taken-terminal.jpg"><img src="img/taken-terminal.jpg" alt="終端機分頁：顯示 git log 的分支圖與 sqlite3 查詢結果"></a><figcaption>終端機：真 PTY，App 升級或當掉不會殺死 shell。</figcaption></figure>
+<figure><a href="img/taken-database.jpg"><img src="img/taken-database.jpg" alt="資料庫分頁：左側是資料表結構，右側是 notes 表的資料列"></a><figcaption>資料庫：唯讀連線，左邊是結構，右邊是資料與 SQL 主控台。</figcaption></figure>
+</div>
+<div class="pair">
+<figure><a href="img/taken-git-history.jpg"><img src="img/taken-git-history.jpg" alt="Git 歷史分頁：分支圖、HEAD 與 main 標籤、提交詳情"></a><figcaption>Git 歷史：可在分支與工作區之間切換。</figcaption></figure>
+<figure><a href="img/taken-commit.jpg"><img src="img/taken-commit.jpg" alt="Commit 抽屜：勾選要提交的檔案，旁邊是終端機"></a><figcaption>Commit 抽屜：推開版面而不是蓋在上面。</figcaption></figure>
+</div>
+</section>
+<section id="limits">
+<h2>沒做到與收掉的</h2>
+<ul class="points">
+<li>代理整合（對話、快問、語音、記憶）：10 月 5 日整組移除</li>
+<li>⌘R Router 與指揮台：退役後改成普通終端機分頁</li>
+<li>外部對話紀錄的讀取與掃描：全部棄用</li>
+<li>示範看板：被空白 Dashboard 取代</li>
+<li>資料庫只能讀，不能從工作台改資料</li>
+</ul>
+</section>
+<footer class="source">
+<span>這頁整理自專案原稿，數字的量測條件寫在原稿。</span>
+<nav aria-label="延伸閱讀"><a href="https://github.com/s724959099/max-personal-site/blob/main/projects/sources/taken-portfolio.md">讀專案原稿 ↗</a>
+<a href="../resume/max-wang-resume.pdf">履歷 PDF ↓</a></nav>
+</footer>
+</div>
+</div>
+</main>
+</body>
+</html>
