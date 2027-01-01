@@ -1,0 +1,31 @@
+{
+ "list": "fd9133eb3e75183eec4b606b",
+ "made": "2027-01-01T08:52:14.857Z",
+ "film": {
+  "course": "acceptance-max-personal-site-visit",
+  "url": "http://127.0.0.1:8838/watch.html?course=26f54d4a92640b1d22a75138",
+  "seconds": 74.08,
+  "proven": 3
+ },
+ "items": [
+  {
+   "id": "home",
+   "title": "首頁看得到作品",
+   "result": "met",
+   "at": 14.74
+  },
+  {
+   "id": "project",
+   "title": "章節點得到",
+   "result": "met",
+   "at": 30.84
+  },
+  {
+   "id": "back",
+   "title": "回得了首頁",
+   "result": "met",
+   "at": 46.04
+  }
+ ],
+ "changed": {}
+}

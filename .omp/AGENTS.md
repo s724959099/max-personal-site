@@ -4,6 +4,7 @@
 
 - `node --test tests/site.test.mjs`: starts an isolated local HTTP server and verifies the published root route serves the Chinese portfolio content.
 - `node scripts/serve.mjs`: serves the static site for the visual smoke path; inspect it through `skill://omp-chrome` at `http://127.0.0.1:4173/`.
+- A push also refuses a new or rewritten test that never failed (`skill://red-proof`), and a changed page without an acceptance film under `acceptance/` (`skill://acceptance-film`).
 
 ## Resume
 
