@@ -1,0 +1,11 @@
+{
+  "name": "個人網站",
+  "watched": [
+    "index.html",
+    "assets/**",
+    "projects/*.html",
+    "projects/img/**",
+    "resume/*.pdf"
+  ],
+  "never": ""
+}

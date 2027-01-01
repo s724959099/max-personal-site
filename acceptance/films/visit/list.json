@@ -1,0 +1,110 @@
+{
+ "title": "訪客看作品",
+ "covers": [
+  "index.html",
+  "assets/**",
+  "projects/taken.html",
+  "projects/img/taken-*.jpg"
+ ],
+ "opening": [
+  "這支影片用訪客的角度，看個人網站的三件事。",
+  "首頁的作品有沒有到齊，章節點不點得到，還有回不回得了首頁。",
+  "網站開在這台電腦上，用的是這一版的檔案。"
+ ],
+ "items": [
+  {
+   "id": "home",
+   "title": "首頁看得到作品",
+   "expect": [
+    "九個作品都在",
+    "四個有詳細說明"
+   ],
+   "open": "/",
+   "scenes": [
+    {
+     "say": "打開首頁，往下看作品清單，數一數有幾個作品，又有幾個能點進去看。",
+     "do": [
+      {
+       "wait": {
+        "text": "專案與作品"
+       }
+      }
+     ],
+     "then": "一共九個作品，其中四個附了詳細說明的連結，可以繼續往下看。",
+     "see": [
+      {
+       "say": "九個作品",
+       "count": ".projects-grid article.project",
+       "is": 9
+      },
+      {
+       "say": "四個詳細說明",
+       "count": "a.project__more",
+       "is": 4
+      }
+     ]
+    }
+   ],
+   "met": "作品和詳細說明的連結，一個都沒有少。"
+  },
+  {
+   "id": "project",
+   "title": "章節點得到",
+   "expect": [
+    "跳到量測那章"
+   ],
+   "open": "/projects/taken.html",
+   "scenes": [
+    {
+     "say": "打開 Taken 的說明頁，內容很長，所以直接點左邊章節清單裡的量測。",
+     "do": [
+      {
+       "click": "量測 04"
+      }
+     ],
+     "then": "頁面跳到量測那一章，網址也指到同一章，分享出去就會停在這裡。",
+     "see": [
+      {
+       "say": "目標是量測章",
+       "count": "#measure:target > h2",
+       "is": 1
+      }
+     ]
+    }
+   ],
+   "met": "點了章節，就會跳到對的地方。"
+  },
+  {
+   "id": "back",
+   "title": "回得了首頁",
+   "expect": [
+    "看得到首頁介紹"
+   ],
+   "open": "/projects/taken.html?from=search",
+   "scenes": [
+    {
+     "say": "假設訪客是從搜尋結果直接進到說明頁，看完想認識作者，就按左上角的名字。",
+     "do": [
+      {
+       "click": "← 王博生 Max Wang"
+      },
+      {
+       "wait": {
+        "text": "Experience"
+       }
+      }
+     ],
+     "then": "回到首頁，看得到名字和介紹，不會卡在說明頁出不去。",
+     "see": [
+      {
+       "say": "回到首頁",
+       "text": "王博生 Max Wang",
+       "in": ".masthead"
+      }
+     ]
+    }
+   ],
+   "met": "看完作品，可以順利回到首頁。"
+  }
+ ]
+}
